@@ -1,0 +1,32 @@
+/* Sizes: the "comfortable" density. Desktop first; phones get larger text and touch targets. */
+:root {
+  /* Text */
+  --text-xs: 11.5px;
+  --text-s: 12.5px; /* labels, secondary info */
+  --text-m: 14px; /* body */
+  --text-l: 16px;
+  --text-xl: 22px; /* page titles */
+  --line-height: 1.45;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Controls and rows */
+  --control-height: 36px;
+  --row-height: 40px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --text-m: 15px;
+    --text-xl: 24px;
+    --control-height: 44px; /* minimum comfortable touch target */
+    --row-height: 48px;
+  }
+}

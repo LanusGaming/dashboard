@@ -1,0 +1,35 @@
+/* Theme: Midnight. Every color the UI uses comes from these tokens. */
+:root[data-theme='midnight'] {
+  color-scheme: dark;
+
+  /* Backgrounds, from the page up to raised elements */
+  --color-bg: #0a101c;
+  --color-bar: #0d1524; /* top/bottom bars */
+  --color-surface: #101a2b; /* cards, panels */
+  --color-raised: #182439; /* buttons, hovered rows, selected items */
+  --color-input: #0a101c;
+
+  /* Lines */
+  --color-border: #1d2a40;
+  --color-border-strong: #2a3a55;
+  --color-divider: #172235; /* between rows inside a panel */
+  --color-track: #1f2c42; /* empty part of bars and meters */
+
+  /* Text */
+  --color-text: #e3eaf5;
+  --color-text-2: #c3cfe0; /* secondary values */
+  --color-muted: #91a1b8; /* labels, timestamps (still 4.5:1 on surfaces) */
+
+  /* Accent: primary buttons, links, the active page, focus */
+  --color-accent: #4fd1e0;
+  --color-accent-hover: #7adde8;
+  --color-on-accent: #04222a; /* text on accent backgrounds */
+  --color-focus: #4fd1e0;
+
+  /* Status: the same meaning in every theme */
+  --color-ok: #4cc38a;
+  --color-warn: #f0b429;
+  --color-crit: #ff6b6b;
+  --color-info: #4fd1e0;
+  --color-off: #64748b; /* stopped, debug, unknown */
+}

@@ -1,0 +1,35 @@
+/* Theme: Rosé Pine. Every color the UI uses comes from these tokens. */
+:root[data-theme='rosepine'] {
+  color-scheme: dark;
+
+  /* Backgrounds, from the page up to raised elements */
+  --color-bg: #191724;
+  --color-bar: #1a1826; /* top/bottom bars */
+  --color-surface: #1f1d2e; /* cards, panels */
+  --color-raised: #26233a; /* buttons, hovered rows, selected items */
+  --color-input: #191724;
+
+  /* Lines */
+  --color-border: #2f2b45;
+  --color-border-strong: #403d52;
+  --color-divider: #26233a; /* between rows inside a panel */
+  --color-track: #2f2b45; /* empty part of bars and meters */
+
+  /* Text */
+  --color-text: #e0def4;
+  --color-text-2: #c9c5e3; /* secondary values */
+  --color-muted: #908caa; /* labels, timestamps (still 4.5:1 on surfaces) */
+
+  /* Accent: primary buttons, links, the active page, focus */
+  --color-accent: #ebbcba;
+  --color-accent-hover: #f2d0ce;
+  --color-on-accent: #191724; /* text on accent backgrounds */
+  --color-focus: #ebbcba;
+
+  /* Status: the same meaning in every theme */
+  --color-ok: #9ccfd8;
+  --color-warn: #f6c177;
+  --color-crit: #eb6f92;
+  --color-info: #c4a7e7;
+  --color-off: #6e6a86; /* stopped, debug, unknown */
+}

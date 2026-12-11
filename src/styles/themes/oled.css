@@ -1,0 +1,36 @@
+/* Theme: OLED black. Every color the UI uses comes from these tokens. */
+:root,
+:root[data-theme='oled'] {
+  color-scheme: dark;
+
+  /* Backgrounds, from the page up to raised elements */
+  --color-bg: #000000;
+  --color-bar: #050506; /* top/bottom bars */
+  --color-surface: #0c0d0f; /* cards, panels */
+  --color-raised: #191b1f; /* buttons, hovered rows, selected items */
+  --color-input: #000000;
+
+  /* Lines */
+  --color-border: #1e2125;
+  --color-border-strong: #2e3238;
+  --color-divider: #15171a; /* between rows inside a panel */
+  --color-track: #1f2226; /* empty part of bars and meters */
+
+  /* Text */
+  --color-text: #ededed;
+  --color-text-2: #cfcfcf; /* secondary values */
+  --color-muted: #9a9a9a; /* labels, timestamps (still 4.5:1 on surfaces) */
+
+  /* Accent: primary buttons, links, the active page, focus */
+  --color-accent: #f2f2f2;
+  --color-accent-hover: #d4d4d4;
+  --color-on-accent: #000000; /* text on accent backgrounds */
+  --color-focus: #f2f2f2;
+
+  /* Status: the same meaning in every theme */
+  --color-ok: #4cc38a;
+  --color-warn: #f0b429;
+  --color-crit: #ff6b6b;
+  --color-info: #8ab4ff;
+  --color-off: #6b6b6b; /* stopped, debug, unknown */
+}

@@ -1,0 +1,35 @@
+/* Theme: Tokyo Night. Every color the UI uses comes from these tokens. */
+:root[data-theme='tokyo'] {
+  color-scheme: dark;
+
+  /* Backgrounds, from the page up to raised elements */
+  --color-bg: #16161e;
+  --color-bar: #1a1b26; /* top/bottom bars */
+  --color-surface: #1a1b26; /* cards, panels */
+  --color-raised: #24283b; /* buttons, hovered rows, selected items */
+  --color-input: #16161e;
+
+  /* Lines */
+  --color-border: #292e42;
+  --color-border-strong: #3b4261;
+  --color-divider: #202330; /* between rows inside a panel */
+  --color-track: #292e42; /* empty part of bars and meters */
+
+  /* Text */
+  --color-text: #c0caf5;
+  --color-text-2: #a9b1d6; /* secondary values */
+  --color-muted: #828bb8; /* labels, timestamps (still 4.5:1 on surfaces) */
+
+  /* Accent: primary buttons, links, the active page, focus */
+  --color-accent: #7aa2f7;
+  --color-accent-hover: #9bb8fa;
+  --color-on-accent: #16161e; /* text on accent backgrounds */
+  --color-focus: #7aa2f7;
+
+  /* Status: the same meaning in every theme */
+  --color-ok: #9ece6a;
+  --color-warn: #e0af68;
+  --color-crit: #f7768e;
+  --color-info: #7dcfff;
+  --color-off: #565f89; /* stopped, debug, unknown */
+}

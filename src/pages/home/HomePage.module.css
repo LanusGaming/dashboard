@@ -1,0 +1,93 @@
+.page {
+  min-height: 100dvh;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 var(--space-5);
+  background: var(--color-bar);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.user {
+  color: var(--color-text-2);
+}
+
+.main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.lead,
+.muted {
+  color: var(--color-muted);
+}
+
+.muted {
+  font-size: var(--text-s);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Status chip: one rule for all statuses, the color comes in as a variable */
+.chip {
+  padding: 2px var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--chip) 35%, transparent);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--chip) 12%, transparent);
+  color: var(--chip);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .bar {
+    padding: 0 var(--space-4);
+  }
+
+  .main {
+    padding: var(--space-4);
+  }
+}

@@ -1,0 +1,35 @@
+/* Theme: Warm stone. Every color the UI uses comes from these tokens. */
+:root[data-theme='warm'] {
+  color-scheme: dark;
+
+  /* Backgrounds, from the page up to raised elements */
+  --color-bg: #13110e;
+  --color-bar: #181512; /* top/bottom bars */
+  --color-surface: #1c1915; /* cards, panels */
+  --color-raised: #27221c; /* buttons, hovered rows, selected items */
+  --color-input: #13110e;
+
+  /* Lines */
+  --color-border: #2e2922;
+  --color-border-strong: #3d362d;
+  --color-divider: #25211b; /* between rows inside a panel */
+  --color-track: #332d25; /* empty part of bars and meters */
+
+  /* Text */
+  --color-text: #ede7dd;
+  --color-text-2: #d2c9bb; /* secondary values */
+  --color-muted: #a69d90; /* labels, timestamps (still 4.5:1 on surfaces) */
+
+  /* Accent: primary buttons, links, the active page, focus */
+  --color-accent: #b9a2ff;
+  --color-accent-hover: #cbb8ff;
+  --color-on-accent: #1d1238; /* text on accent backgrounds */
+  --color-focus: #b9a2ff;
+
+  /* Status: the same meaning in every theme */
+  --color-ok: #5cc489;
+  --color-warn: #f2b33d;
+  --color-crit: #ff6f61;
+  --color-info: #b9a2ff;
+  --color-off: #7a7268; /* stopped, debug, unknown */
+}

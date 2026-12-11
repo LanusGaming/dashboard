@@ -1,0 +1,35 @@
+/* Theme: Graphite. Every color the UI uses comes from these tokens. */
+:root[data-theme='graphite'] {
+  color-scheme: dark;
+
+  /* Backgrounds, from the page up to raised elements */
+  --color-bg: #0f1216;
+  --color-bar: #13171c; /* top/bottom bars */
+  --color-surface: #161a20; /* cards, panels */
+  --color-raised: #1f252e; /* buttons, hovered rows, selected items */
+  --color-input: #0f1216;
+
+  /* Lines */
+  --color-border: #232932;
+  --color-border-strong: #343c47;
+  --color-divider: #1d222a; /* between rows inside a panel */
+  --color-track: #252b34; /* empty part of bars and meters */
+
+  /* Text */
+  --color-text: #e6e9ee;
+  --color-text-2: #c9cfd8; /* secondary values */
+  --color-muted: #9aa3ae; /* labels, timestamps (still 4.5:1 on surfaces) */
+
+  /* Accent: primary buttons, links, the active page, focus */
+  --color-accent: #7aa7ff;
+  --color-accent-hover: #96baff;
+  --color-on-accent: #0b1220; /* text on accent backgrounds */
+  --color-focus: #7aa7ff;
+
+  /* Status: the same meaning in every theme */
+  --color-ok: #4cc38a;
+  --color-warn: #f0b429;
+  --color-crit: #ff6b6b;
+  --color-info: #7aa7ff;
+  --color-off: #6b7480; /* stopped, debug, unknown */
+}

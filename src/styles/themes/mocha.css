@@ -1,0 +1,35 @@
+/* Theme: Catppuccin Mocha. Every color the UI uses comes from these tokens. */
+:root[data-theme='mocha'] {
+  color-scheme: dark;
+
+  /* Backgrounds, from the page up to raised elements */
+  --color-bg: #11111b;
+  --color-bar: #181825; /* top/bottom bars */
+  --color-surface: #1e1e2e; /* cards, panels */
+  --color-raised: #313244; /* buttons, hovered rows, selected items */
+  --color-input: #11111b;
+
+  /* Lines */
+  --color-border: #2a2b3c;
+  --color-border-strong: #45475a;
+  --color-divider: #262637; /* between rows inside a panel */
+  --color-track: #313244; /* empty part of bars and meters */
+
+  /* Text */
+  --color-text: #cdd6f4;
+  --color-text-2: #bac2de; /* secondary values */
+  --color-muted: #9399b2; /* labels, timestamps (still 4.5:1 on surfaces) */
+
+  /* Accent: primary buttons, links, the active page, focus */
+  --color-accent: #cba6f7;
+  --color-accent-hover: #d9bdfa;
+  --color-on-accent: #1e1e2e; /* text on accent backgrounds */
+  --color-focus: #cba6f7;
+
+  /* Status: the same meaning in every theme */
+  --color-ok: #a6e3a1;
+  --color-warn: #f9e2af;
+  --color-crit: #f38ba8;
+  --color-info: #89b4fa;
+  --color-off: #6c7086; /* stopped, debug, unknown */
+}

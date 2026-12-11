@@ -1,0 +1,40 @@
+.card {
+  position: relative;
+  background: var(--color-surface);
+  border: var(--panel-border-width) solid var(--color-border);
+  border-radius: var(--radius-l);
+}
+
+.title {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.body {
+  padding: var(--space-4);
+}
+
+/* system24: an outlined panel on the page background, its title set into the top border */
+:global([data-look='system24']) .card {
+  background: var(--color-bg);
+}
+
+:global([data-look='system24']) .title {
+  position: absolute;
+  top: 0;
+  left: var(--space-3);
+  transform: translateY(-50%);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: var(--color-bg);
+  font-size: var(--text-s);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-text-2);
+}
+
+:global([data-look='system24']) .title + .body {
+  padding-top: var(--space-5);
+}

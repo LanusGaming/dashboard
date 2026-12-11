@@ -1,0 +1,14 @@
+/* Look: soft (the default). Shape and type, independent of the colors. */
+:root,
+:root[data-look='soft'] {
+  --font-ui: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'DM Mono', monospace;
+  --letter-spacing: normal;
+
+  --radius-s: 4px; /* chips, small controls */
+  --radius-m: 8px; /* buttons, inputs */
+  --radius-l: 12px; /* cards, panels, popovers */
+
+  --border-width: 1px; /* controls */
+  --panel-border-width: 1px; /* cards and panels */
+}

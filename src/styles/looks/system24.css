@@ -1,0 +1,15 @@
+/* Look: system24 (like the Discord theme): monospace, square corners, thick outlined panels.
+   Components that change their structure for this look (e.g. Card puts its title into the border)
+   do it in their own CSS with :global([data-look='system24']). */
+:root[data-look='system24'] {
+  --font-ui: 'DM Mono', ui-monospace, monospace;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
+  --letter-spacing: -0.03ch;
+
+  --radius-s: 0;
+  --radius-m: 0;
+  --radius-l: 0;
+
+  --border-width: 1px;
+  --panel-border-width: 2px;
+}
