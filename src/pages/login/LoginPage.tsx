@@ -2,8 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 import { Form } from 'react-aria-components'
+import { login } from '../../api/auth'
 import { ApiError } from '../../api/client'
-import { session } from '../../auth/session'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
 import { Logo } from '../../components/Logo/Logo'
@@ -17,18 +17,18 @@ export function LoginPage({ next }: { next: string }) {
   const router = useRouter()
 
   // useMutation gives us the pending and error state of the request for free
-  const login = useMutation({
-    mutationFn: ({ username, password }: Credentials) => session.login(username, password),
+  const loginRequest = useMutation({
+    mutationFn: ({ username, password }: Credentials) => login(username, password),
     onSuccess: () => router.history.replace(next),
   })
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    login.mutate({ username: String(form.get('username')), password: String(form.get('password')) })
+    loginRequest.mutate({ username: String(form.get('username')), password: String(form.get('password')) })
   }
 
-  const error = login.error instanceof ApiError ? login.error.message : login.error ? 'Something went wrong' : null
+  const error = loginRequest.error instanceof ApiError ? loginRequest.error.message : loginRequest.error ? 'Something went wrong' : null
 
   return (
     <main className={styles.page}>
@@ -47,8 +47,8 @@ export function LoginPage({ next }: { next: string }) {
                 {error}
               </p>
             )}
-            <Button type="submit" variant="primary" isPending={login.isPending}>
-              {login.isPending ? 'Logging in…' : 'Log in'}
+            <Button type="submit" variant="primary" isPending={loginRequest.isPending}>
+              {loginRequest.isPending ? 'Logging in…' : 'Log in'}
             </Button>
           </Form>
         </Card>

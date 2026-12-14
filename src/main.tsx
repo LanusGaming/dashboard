@@ -7,11 +7,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { session } from './auth/session'
+import { refreshAccessToken } from './api/auth'
 import { routeTree } from './routeTree.gen'
 import { initAppearance } from './theme/appearance'
 
 initAppearance()
+// Still logged in from last time? If not, the route guards show the login page.
+await refreshAccessToken().catch(() => {})
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,7 +23,7 @@ const queryClient = new QueryClient({
 
 const router = createRouter({
   routeTree,
-  context: { session, queryClient },
+  context: { queryClient },
   defaultPreload: 'intent', // start loading a page's code when a link is hovered
   scrollRestoration: true,
 })

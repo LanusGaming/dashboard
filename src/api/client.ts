@@ -1,8 +1,8 @@
 import type { z } from 'zod'
 
-// An error the UI can show as is: the API's own message where it sent one
+// A failed request. The message can be shown to the user as is.
 export class ApiError extends Error {
-  readonly status: number
+  readonly status: number // HTTP status, or 0 if the server couldn't be reached
 
   constructor(status: number, message: string) {
     super(message)
@@ -10,56 +10,40 @@ export class ApiError extends Error {
   }
 }
 
-// What the client needs from the session (src/auth/session.ts), connected at startup. Keeps this
-// file independent of how login works.
-export type TokenSource = {
-  token(): string | null
-  // Gets a new access token; false if the session is gone
-  refresh(): Promise<boolean>
-  // Called when the API still says 401 after a refresh: the session has ended
-  ended(): void
-}
-
-let tokens: TokenSource | null = null
-
-export function connectTokens(source: TokenSource) {
-  tokens = source
-}
-
-// A request to the management API with the access token. Refreshes the token once on a 401 and
-// retries, then checks the response against the schema, so callers get typed, checked data.
-export async function api<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
-  let response = await send(path, init, tokens?.token())
-  if (response.status === 401 && tokens && (await tokens.refresh())) {
-    response = await send(path, init, tokens.token())
-  }
-  if (response.status === 401) {
-    tokens?.ended()
-  }
+// Sends a request and returns the checked answer. Knows nothing about logins: endpoints that need
+// one are called with authenticatedRequest() from ./auth.
+export async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
+  const response = await send(path, init)
   if (!response.ok) {
     throw await errorFrom(response)
   }
-  return schema.parse(response.status === 204 ? undefined : await response.json())
+  const body: unknown = response.status === 204 ? undefined : await response.json() // 204 = no content
+  return schema.parse(body)
 }
 
-// fetch with JSON headers and an optional token; network failures become an ApiError too
-export async function send(path: string, init: RequestInit = {}, token?: string | null): Promise<Response> {
+// fetch with JSON headers; if there is no answer at all, that becomes an ApiError too
+async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
-  if (init.body && !headers.has('Content-Type')) {
+  if (init.body) {
     headers.set('Content-Type', 'application/json')
   }
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`)
-  }
   try {
-    return await fetch(path, { ...init, headers, credentials: 'same-origin' })
+    return await fetch(path, {
+      signal: AbortSignal.timeout(15_000), // a caller can pass its own signal in init
+      ...init,
+      headers,
+      // Send cookies to our own address only. That's the default; spelled out because the refresh
+      // cookie depends on it.
+      credentials: 'same-origin',
+    })
   } catch {
     throw new ApiError(0, "The server can't be reached")
   }
 }
 
-export async function errorFrom(response: Response): Promise<ApiError> {
+// Our APIs explain errors as { "message": "…" }
+async function errorFrom(response: Response): Promise<ApiError> {
   let message = `Request failed (${response.status})`
   try {
     const body: unknown = await response.json()

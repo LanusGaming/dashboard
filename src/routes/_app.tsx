@@ -1,14 +1,13 @@
-import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { useSession } from '../auth/session'
+import { isLoggedIn, useIsLoggedIn } from '../api/auth'
 
 // Every page that needs a login lives under this layout (files in routes/_app/). The leading
 // underscore means it adds no URL segment: routes/_app/index.tsx is still "/".
 export const Route = createFileRoute('/_app')({
-  // Before any page in here opens: wait for the startup session check, then require a login
-  beforeLoad: async ({ context, location }) => {
-    await context.session.ready
-    if (context.session.getState().status !== 'authenticated') {
+  // Before any page in here opens: require a login
+  beforeLoad: ({ location }) => {
+    if (!isLoggedIn()) {
       throw redirect({ to: '/login', search: { next: location.href } })
     }
   },
@@ -16,16 +15,15 @@ export const Route = createFileRoute('/_app')({
 })
 
 function AppLayout() {
-  const state = useSession()
-  const location = useLocation()
-  const navigate = useNavigate()
+  const loggedIn = useIsLoggedIn()
+  const router = useRouter()
 
-  // The session can also end while a page is open (refresh token expired or revoked)
+  // Logged out while a page is open: have the router check the guard above again
   useEffect(() => {
-    if (state.status === 'anonymous') {
-      void navigate({ to: '/login', search: { next: location.href }, replace: true })
+    if (!loggedIn) {
+      void router.invalidate()
     }
-  }, [state.status, location.href, navigate])
+  }, [loggedIn, router])
 
   return <Outlet />
 }

@@ -1,6 +1,5 @@
-import { useRouter } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
-import { session, useSession } from '../../auth/session'
+import { logout } from '../../api/auth'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
 import { Logo } from '../../components/Logo/Logo'
@@ -16,17 +15,9 @@ const statuses = [
   { name: 'Off', color: 'var(--color-off)' },
 ]
 
-// Placeholder behind the login until the real pages exist: shows who is logged in and lets you
-// try the themes and looks.
+// Placeholder behind the login until the real pages exist: lets you try themes and looks.
 export function HomePage() {
-  const state = useSession()
   const appearance = useAppearance()
-  const router = useRouter()
-
-  async function logout() {
-    await session.logout()
-    await router.navigate({ to: '/login' })
-  }
 
   return (
     <div className={styles.page}>
@@ -35,12 +26,9 @@ export function HomePage() {
           <Logo />
           <span>Dashboard</span>
         </div>
-        <div className={styles.account}>
-          <span className={styles.user}>{state.status === 'authenticated' ? state.user.name : ''}</span>
-          <Button variant="ghost" onPress={logout}>
-            Log out
-          </Button>
-        </div>
+        <Button variant="ghost" onPress={logout}>
+          Log out
+        </Button>
       </header>
 
       <main className={styles.main}>

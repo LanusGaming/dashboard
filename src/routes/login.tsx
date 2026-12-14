@@ -1,7 +1,8 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { safeNext } from '../auth/redirect'
+import { isLoggedIn } from '../api/auth'
 import { LoginPage } from '../pages/login/LoginPage'
+import { safeNext } from './-redirect'
 
 // /login?next=/where/you/wanted/to/go
 export const Route = createFileRoute('/login')({
@@ -9,9 +10,8 @@ export const Route = createFileRoute('/login')({
   validateSearch: z.object({ next: z.string().optional() }),
 
   // Already logged in (e.g. the refresh cookie was still valid): skip the form
-  beforeLoad: async ({ context, search }) => {
-    await context.session.ready
-    if (context.session.getState().status === 'authenticated') {
+  beforeLoad: ({ search }) => {
+    if (isLoggedIn()) {
       throw redirect({ href: safeNext(search.next) })
     }
   },
