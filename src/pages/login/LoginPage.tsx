@@ -1,9 +1,9 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { SyntheticEvent } from 'react'
 import { Form } from 'react-aria-components'
-import { login } from '../../api/auth'
 import { ApiError } from '../../api/client'
+import { currentUser, login } from '../../api/user'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
 import { Logo } from '../../components/Logo/Logo'
@@ -13,11 +13,15 @@ import styles from './LoginPage.module.css'
 // `next` is where to go after logging in (already checked to be a path inside this app)
 export function LoginPage({ next }: { next: string }) {
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   // useMutation gives us the pending and error state of the request for free
   const loginRequest = useMutation({
     mutationFn: login,
-    onSuccess: () => router.history.replace(next),
+    onSuccess: async () => {
+      await queryClient.fetchQuery({ ...currentUser, staleTime: 0 }) // who is logged in now
+      router.history.replace(next)
+    },
   })
 
   function submit(event: SyntheticEvent<HTMLFormElement>) {

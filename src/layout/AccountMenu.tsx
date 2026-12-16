@@ -1,11 +1,23 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { CircleUser, LogOut } from 'lucide-react'
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components'
-import { logout } from '../api/auth'
+import { endSession, logout } from '../api/user'
 import styles from './AccountMenu.module.css'
 
 // The account button with its menu. For now the menu only logs out; Preferences, Account and
 // Administration come later. React Aria handles opening/closing, keyboard use and focus.
 export function AccountMenu() {
+  const queryClient = useQueryClient()
+
+  // Even if the server can't be reached, this browser forgets the login
+  async function handleLogout() {
+    try {
+      await logout()
+    } finally {
+      endSession(queryClient)
+    }
+  }
+
   return (
     <MenuTrigger>
       <Button aria-label="Account" className={styles.trigger}>
@@ -13,8 +25,8 @@ export function AccountMenu() {
       </Button>
       <Popover placement="bottom end" offset={8} className={styles.popover}>
         <Menu aria-label="Account" className={styles.menu}>
-          {/* Logging out is all this does: the route guard then shows the login page */}
-          <MenuItem onAction={() => void logout()} className={styles.item}>
+          {/* The route guard then shows the login page */}
+          <MenuItem onAction={() => void handleLogout()} className={styles.item}>
             <LogOut size={16} aria-hidden="true" />
             <span>Log out</span>
           </MenuItem>

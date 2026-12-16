@@ -1,17 +1,21 @@
 import type { z } from 'zod'
 
-// A failed request. The message can be shown to the user as is.
+// A failed request. The message can be shown to the user as is; `problem` is the API's whole error
+// answer (RFC 9457 problem details: type, title, detail, traceId and the type's own fields), for
+// troubleshooting and for code that handles a specific kind of error.
 export class ApiError extends Error {
   readonly status: number // HTTP status, or 0 if the server couldn't be reached
+  readonly problem: Record<string, unknown> | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, problem: Record<string, unknown> | null = null) {
     super(message)
     this.status = status
+    this.problem = problem
   }
 }
 
-// Sends a request and returns the checked answer. Knows nothing about logins: endpoints that need
-// one are called with authenticatedRequest() from ./auth.
+// Sends a request and returns the checked answer. The session cookie goes along by itself, so this
+// is all any request needs.
 export async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
   const response = await send(path, init)
   if (!response.ok) {
@@ -33,7 +37,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
       signal: AbortSignal.timeout(15_000), // a caller can pass its own signal in init
       ...init,
       headers,
-      // Send cookies to our own address only. That's the default; spelled out because the refresh
+      // Send cookies to our own address only. That's the default; spelled out because the session
       // cookie depends on it.
       credentials: 'same-origin',
     })
@@ -42,16 +46,30 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
-// Our APIs explain errors as { "message": "…" }
+// The session has ended or never existed
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401
+}
+
+// The API explains errors as problem details ({ "detail": "…" }); endpoints not reworked yet still
+// answer { "message": "…" }
 async function errorFrom(response: Response): Promise<ApiError> {
-  let message = `Request failed (${response.status})`
+  // 502 to 504 come from the proxy in front of the API: the API itself isn't answering
+  let message = [502, 503, 504].includes(response.status)
+    ? "The server isn't answering; it may be restarting"
+    : `Request failed (${response.status})`
+  let problem: Record<string, unknown> | null = null
   try {
     const body: unknown = await response.json()
-    if (body && typeof body === 'object' && 'message' in body && typeof body.message === 'string') {
-      message = body.message
+    if (body && typeof body === 'object') {
+      problem = body as Record<string, unknown>
+      const text = problem.detail ?? problem.title ?? problem.message
+      if (typeof text === 'string') {
+        message = text
+      }
     }
   } catch {
     // Not JSON: keep the generic message
   }
-  return new ApiError(response.status, message)
+  return new ApiError(response.status, message, problem)
 }
