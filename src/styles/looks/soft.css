@@ -8,6 +8,7 @@
   --radius-s: 4px; /* chips, small controls */
   --radius-m: 8px; /* buttons, inputs */
   --radius-l: 12px; /* cards, panels, popovers */
+  --radius-pill: 999px; /* round buttons, tab indicators */
 
   --border-width: 1px; /* controls */
   --panel-border-width: 1px; /* cards and panels */

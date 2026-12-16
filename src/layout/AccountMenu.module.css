@@ -1,0 +1,52 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-2);
+  cursor: pointer;
+}
+
+.trigger[data-hovered],
+.trigger[data-pressed] {
+  background: var(--color-raised);
+  color: var(--color-text);
+}
+
+.trigger[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Rendered at the end of <body>, positioned below the button by React Aria */
+.popover {
+  min-width: 200px;
+  background: var(--color-surface);
+  border: var(--panel-border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-l);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+.menu {
+  padding: var(--space-1);
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-focused] {
+  background: var(--color-raised);
+}

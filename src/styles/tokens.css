@@ -1,4 +1,6 @@
-/* Sizes: the "comfortable" density. Desktop first; phones get larger text and touch targets. */
+/* Sizes: the "comfortable" density. Desktop first; phones get larger text and touch targets.
+   Phone = narrower than 768px. CSS can't put that number in a variable for media queries, so it
+   is written out wherever a file needs it. */
 :root {
   /* Text */
   --text-xs: 11.5px;
@@ -20,6 +22,10 @@
   /* Controls and rows */
   --control-height: 36px;
   --row-height: 40px;
+
+  /* The frame (src/layout) */
+  --top-bar-height: 56px;
+  --tab-bar-height: 64px; /* phone only, plus the phone's own safe area */
 }
 
 @media (max-width: 767px) {

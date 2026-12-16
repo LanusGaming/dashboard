@@ -1,6 +1,7 @@
-import { createFileRoute, Outlet, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { isLoggedIn, useIsLoggedIn } from '../api/auth'
+import { AppLayout } from '../layout/AppLayout'
 
 // Every page that needs a login lives under this layout (files in routes/_app/). The leading
 // underscore means it adds no URL segment: routes/_app/index.tsx is still "/".
@@ -11,10 +12,10 @@ export const Route = createFileRoute('/_app')({
       throw redirect({ to: '/login', search: { next: location.href } })
     }
   },
-  component: AppLayout,
+  component: LoggedInArea,
 })
 
-function AppLayout() {
+function LoggedInArea() {
   const loggedIn = useIsLoggedIn()
   const router = useRouter()
 
@@ -25,5 +26,5 @@ function AppLayout() {
     }
   }, [loggedIn, router])
 
-  return <Outlet />
+  return <AppLayout />
 }

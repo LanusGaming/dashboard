@@ -1,0 +1,18 @@
+.frame {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+  padding: var(--space-5);
+}
+
+@media (max-width: 767px) {
+  .content {
+    padding: var(--space-4);
+    /* Room for the tab bar, which is fixed to the bottom of the screen */
+    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-4));
+  }
+}
