@@ -73,3 +73,14 @@ async function errorFrom(response: Response): Promise<ApiError> {
   }
   return new ApiError(response.status, message, problem)
 }
+
+// A query string: ?metric=a&metric=b&range=1h. A list repeats the parameter; undefined is left out.
+export function searchParams(params: Record<string, string | number | boolean | string[] | undefined>): string {
+  const query = new URLSearchParams()
+  for (const [name, value] of Object.entries(params)) {
+    for (const one of [value ?? []].flat()) {
+      query.append(name, String(one))
+    }
+  }
+  return query.toString()
+}

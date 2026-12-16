@@ -1,0 +1,30 @@
+/* One rule for all statuses; each status only sets the color */
+.chip {
+  padding: 2px var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--chip) 35%, transparent);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--chip) 12%, transparent);
+  color: var(--chip);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.ok {
+  --chip: var(--color-ok);
+}
+
+.info {
+  --chip: var(--color-info);
+}
+
+.warning {
+  --chip: var(--color-warn);
+}
+
+.critical {
+  --chip: var(--color-crit);
+}
+
+.off {
+  --chip: var(--color-off);
+}
