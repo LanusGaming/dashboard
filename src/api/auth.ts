@@ -14,13 +14,15 @@ const AccessTokenSchema = z.object({
 })
 type AccessToken = z.infer<typeof AccessTokenSchema>
 
+export type Credentials = { username: string; password: string }
+
 let accessToken: AccessToken | null = null // null = logged out
 let runningRefresh: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
 // Sets the refresh cookie, then gets the first access token with it
-export async function login(username: string, password: string) {
-  const body = JSON.stringify({ username, password })
+export async function login(credentials: Credentials) {
+  const body = JSON.stringify(credentials)
   await request('/api/auth/login', z.unknown(), { method: 'POST', body })
   await refreshAccessToken()
 }

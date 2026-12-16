@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import type { FormEvent } from 'react'
+import type { SyntheticEvent } from 'react'
 import { Form } from 'react-aria-components'
 import { login } from '../../api/auth'
 import { ApiError } from '../../api/client'
@@ -10,19 +10,17 @@ import { Logo } from '../../components/Logo/Logo'
 import { TextField } from '../../components/TextField/TextField'
 import styles from './LoginPage.module.css'
 
-type Credentials = { username: string; password: string }
-
 // `next` is where to go after logging in (already checked to be a path inside this app)
 export function LoginPage({ next }: { next: string }) {
   const router = useRouter()
 
   // useMutation gives us the pending and error state of the request for free
   const loginRequest = useMutation({
-    mutationFn: ({ username, password }: Credentials) => login(username, password),
+    mutationFn: login,
     onSuccess: () => router.history.replace(next),
   })
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     loginRequest.mutate({ username: String(form.get('username')), password: String(form.get('password')) })
