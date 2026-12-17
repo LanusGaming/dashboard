@@ -16,9 +16,11 @@ export function formatValue(value: number, unit: Unit | undefined): string {
     case 'watts':
       return `${value.toFixed(value < 10 ? 1 : 0)} W`
     default:
-      return value.toFixed(2) // 'number', or the unit isn't known yet
+      return compact.format(value) // 'number', or the unit isn't known yet: 1.2, 345, 16.5G
   }
 }
+
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 
 export function formatPercent(value: number): string {
   return `${value.toFixed(value < 10 ? 1 : 0)} %`

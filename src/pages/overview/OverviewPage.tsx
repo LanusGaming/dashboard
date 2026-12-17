@@ -1,10 +1,14 @@
+import { useEffect, useState } from 'react'
+import { loadMetrics, type MetricData, type MetricsRequest } from '../../api/metrics'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
 import { Page } from '../../components/Page/Page'
 import { Select } from '../../components/Select/Select'
 import { StatusChip, type Status } from '../../components/StatusChip/StatusChip'
 import { looks, setAppearance, themes, useAppearance } from '../../theme/appearance'
-import { MetricTile } from '../../widgets/MetricTile/MetricTile'
+import { hour, minute, second } from '../../time'
+import { ChartWidget } from '../../widgets/ChartWidget/ChartWidget'
+import { ValueWidget } from '../../widgets/ValueWidget/ValueWidget'
 import styles from './OverviewPage.module.css'
 
 // For the preview card: every status once
@@ -16,24 +20,96 @@ const statuses: { status: Status; label: string }[] = [
   { status: 'off', label: 'Off' },
 ]
 
-// Placeholder until the widget grid exists. The tiles try out the live data; the appearance settings
-// live here until the Preferences page does.
+// The page's widgets with their settings. Later these come from the saved layout; for now they're fixed,
+// to try out every kind of window.
+type Widget = {
+  id: string
+  label: string
+  view: 'value' | 'chart'
+  settings: Omit<MetricsRequest, 'onChange'> // what gets saved: metrics and window
+}
+
+const widgets: Widget[] = [
+  {
+    id: 'cpu',
+    label: 'CPU',
+    view: 'value',
+    settings: { metrics: ['host.cpu.percent'], window: { range: second, step: second } },
+  },
+  {
+    id: 'memory',
+    label: 'Memory',
+    view: 'value',
+    settings: { metrics: ['host.memory.used', 'host.memory.total'], window: { range: second, step: second } },
+  },
+  {
+    id: 'network-max',
+    label: 'Network, highest per minute',
+    view: 'value',
+    settings: { metrics: ['host.net.br0.rx'], window: { range: minute, step: minute } },
+  },
+  {
+    id: 'cpu-10m',
+    label: 'CPU, last 10 minutes',
+    view: 'chart',
+    settings: { metrics: ['host.cpu.percent'], window: { range: 10 * minute, step: 10 * second } },
+  },
+  {
+    id: 'network-1h',
+    label: 'Network, last hour',
+    view: 'chart',
+    settings: { metrics: ['host.net.br0.rx', 'host.net.br0.tx'], window: { range: hour, step: minute } },
+  },
+  {
+    id: 'jellyfin-yesterday',
+    label: 'Jellyfin CPU, yesterday 07:00–13:00',
+    view: 'chart',
+    settings: {
+      metrics: ['container.jellyfin.cpu.percent'],
+      window: { from: Date.parse('2026-12-16T06:00:00Z'), to: Date.parse('2026-12-16T12:00:00Z'), step: 15 * minute },
+    },
+  },
+]
+
+// Placeholder until the widget grid exists. The widgets try out the data loading; the appearance
+// settings live here until the Preferences page does.
 export function OverviewPage() {
   const appearance = useAppearance()
+
+  // Every widget's data, by its id. loadMetrics loads it and keeps it current; it returns the function
+  // that stops it all, which useEffect calls when the page goes away.
+  const [data, setData] = useState<Record<string, MetricData>>({})
+  const [stopped, setStopped] = useState(false) // the server refused the live data: reload by hand
+  useEffect(() => {
+    const requests = widgets.map((widget) => ({
+      ...widget.settings,
+      onChange: (widgetData: MetricData) => setData((all) => ({ ...all, [widget.id]: widgetData })),
+    }))
+    return loadMetrics(requests, () => setStopped(true))
+  }, [])
 
   return (
     <Page title="Overview">
       <p className={styles.muted}>
-        The widget grid comes next. Until then: a few live tiles (all through one stream), and themes and looks
+        The widget grid comes next. Until then: a few widgets trying out the data loading, and themes and looks
         (saved on this device).
       </p>
 
+      {stopped && (
+        <div className={styles.notice} role="alert">
+          <span>Live data stopped: the server isn't answering. The numbers below are the last ones received.</span>
+          <Button onPress={() => window.location.reload()}>Reload</Button>
+        </div>
+      )}
+
       <div className={styles.tiles}>
-        <MetricTile label="CPU" metric="host.cpu.percent" />
-        <MetricTile label="Memory" metric="host.memory.used" total="host.memory.total" />
-        <MetricTile label="Network in" metric="host.net.br0.rx" />
-        <MetricTile label="CPU temperature" metric="host.temp.coretemp.package_id_0" />
-        <MetricTile label="Jellyfin CPU" metric="container.jellyfin.cpu.percent" />
+        {widgets.map((widget) =>
+          widget.view === 'value' ? (
+            <ValueWidget key={widget.id} label={widget.label} data={data[widget.id]} />
+          ) : (
+            <ChartWidget key={widget.id} label={widget.label} data={data[widget.id]} />
+          ),
+        )}
       </div>
 
       <div className={styles.grid}>

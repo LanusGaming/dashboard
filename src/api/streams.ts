@@ -1,47 +1,42 @@
-import { queryClient } from './queryClient'
-import { currentUser, endSession } from './user'
+// Live streams (Server-Sent Events, management-api docs/api.md, section 8)
 
-// Live streams (Server-Sent Events, management-api docs/api.md, section 8). The streams themselves are
-// in the topic files (metrics.ts, events.ts); this is what they share.
+export type StreamHandler = {
+  event: string // the message's name, from its `event:` line
+  onMessage: (data: unknown) => void // gets the message's JSON, parsed
+}
 
-// Opens a stream and keeps it open until the returned function is called. `onMessage` gets each message
-// of the given event name, parsed from JSON; `onReopen` runs when the connection comes back after it was
-// lost, since nothing sent meanwhile is replayed.
-export function keepOpen(url: string, event: string, onMessage: (data: unknown) => void, onReopen?: () => void): () => void {
-  let source: EventSource
-  let opened = false // has been open before: the next open is a reopen
-  let retry: ReturnType<typeof setTimeout> | undefined
-  let closed = false
+// Opens a stream. Each handler is called for every message with its event name; several handlers may
+// listen to the same name. onOpen: the connection is (re)established. onError: the connection broke,
+// with the readyState afterwards: CONNECTING means the browser reconnects by itself, CLOSED means it
+// gave up (the server refused, e.g. 401 or 502). What to do about it is the caller's decision.
+// Returns the function that closes the stream.
+export function open(
+  url: string,
+  handlers: StreamHandler[],
+  onOpen?: () => void,
+  onError?: (readyState: number) => void,
+): () => void {
+  const source = new EventSource(url) // sends the session cookie by itself
 
-  function open() {
-    source = new EventSource(url) // sends the session cookie by itself
-    source.onopen = () => {
-      if (opened) onReopen?.()
-      opened = true
-    }
-    source.addEventListener(event, (message) => onMessage(JSON.parse(message.data)))
-    // After a network error the browser reconnects by itself. After a refusal (401: logged out; 502:
-    // the API is restarting) it gives up, so we check the login and try again.
-    source.onerror = () => {
-      if (source.readyState === EventSource.CLOSED && !closed) {
-        retry = setTimeout(() => void reopenIfLoggedIn(), 5_000)
+  // One listener per event name, so each message is parsed once however many handlers want it
+  const byEvent = new Map<string, StreamHandler[]>()
+  for (const handler of handlers) {
+    byEvent.set(handler.event, [...(byEvent.get(handler.event) ?? []), handler])
+  }
+  for (const [event, forEvent] of byEvent) {
+    source.addEventListener(event, (message) => {
+      const data: unknown = JSON.parse(message.data)
+      for (const handler of forEvent) {
+        handler.onMessage(data)
       }
-    }
+    })
   }
 
-  async function reopenIfLoggedIn() {
-    const user = await queryClient.fetchQuery({ ...currentUser, staleTime: 0 }).catch(() => undefined)
-    if (user === null) {
-      endSession(queryClient) // the login page shows; whoever opened the stream closes it on unmount
-    } else if (!closed) {
-      open() // logged in, or the server can't be reached yet: try again
-    }
+  if (onOpen) {
+    source.addEventListener('open', onOpen)
   }
-
-  open()
-  return () => {
-    closed = true
-    clearTimeout(retry)
-    source.close()
+  if (onError) {
+    source.addEventListener('error', () => onError(source.readyState))
   }
+  return () => source.close()
 }

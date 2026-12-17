@@ -48,3 +48,15 @@ export function endSession(queryClient: QueryClient) {
   queryClient.setQueryData(currentUser.queryKey, null)
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== currentUser.queryKey[0] })
 }
+
+// For when a stream was refused, which can mean the session has ended (a stream can't tell 401 from
+// other errors): asks the server who is logged in. Nobody: ends the session and returns false. If the
+// server can't be reached, that says nothing about the login: true.
+export async function checkLogin(queryClient: QueryClient): Promise<boolean> {
+  const user = await queryClient.fetchQuery({ ...currentUser, staleTime: 0 }).catch(() => undefined)
+  if (user === null) {
+    endSession(queryClient)
+    return false
+  }
+  return true
+}

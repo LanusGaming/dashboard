@@ -3,10 +3,10 @@ import { useEffect } from 'react'
 import { z } from 'zod'
 import { request, searchParams } from './client'
 import { containerList } from './containers'
-import { availableMetrics } from './metrics'
 import { queryClient } from './queryClient'
 import { SeveritySchema, StateSchema, type ProblemFilter } from './states'
-import { keepOpen } from './streams'
+import { open } from './streams'
+import { checkLogin } from './user'
 
 // /api/events: things that happened (management-api docs/api.md, section 6)
 
@@ -49,9 +49,6 @@ function onEvent(data: unknown) {
   const event = EventSchema.parse(data)
   if (event.source === 'docker.docker') {
     void queryClient.invalidateQueries({ queryKey: containerList.queryKey })
-    if (event.event === 'create' || event.event === 'destroy' || event.event === 'rename') {
-      void queryClient.invalidateQueries({ queryKey: availableMetrics.queryKey }) // a container's metrics came or went
-    }
   } else {
     void queryClient.invalidateQueries({ queryKey: ['events'] }) // only plugin events are stored
   }
@@ -67,7 +64,22 @@ function onReopen() {
   }
 }
 
-// Keeps the events stream open while the calling component is on screen (the app frame)
+// Keeps the events stream open while the calling component is on screen (the app frame). Not reworked
+// yet: after the server refuses (logged out, or the API restarting) it only checks the login; it doesn't
+// reopen by itself yet.
 export function useEventStream() {
-  useEffect(() => keepOpen('/api/events/stream', 'event', onEvent, onReopen), [])
+  useEffect(() => {
+    let opened = false
+    return open(
+      '/api/events/stream',
+      [{ event: 'event', onMessage: onEvent }],
+      () => {
+        if (opened) onReopen() // the browser reconnected after a lost connection
+        opened = true
+      },
+      (readyState) => {
+        if (readyState === EventSource.CLOSED) void checkLogin(queryClient)
+      },
+    )
+  }, [])
 }
