@@ -69,7 +69,8 @@ function metricHistory(metrics: MetricName[], window: MetricWindow) {
 
 // ---- One request
 
-const LiveMessageSchema = z.object({ time: z.string(), values: z.record(z.string(), z.number()) })
+// time is null right after the API started, before its collectors have measured anything
+const LiveMessageSchema = z.object({ time: z.string().nullable(), values: z.record(z.string(), z.number()) })
 
 // The values of one metric in the bucket being filled
 type Bucket = { time: number; sum: number; count: number; min: number; max: number }
@@ -119,6 +120,9 @@ class MetricsHandler {
   // The stream handler. An arrow function as a field, so `this` stays this object when it's passed on.
   update = (messageData: unknown) => {
     const { time, values } = LiveMessageSchema.parse(messageData)
+    if (time === null) {
+      return // nothing measured yet
+    }
     const now = Date.parse(time)
     const { metrics, window } = this.request
     const bucketTime = Math.floor(now / window.step) * window.step
