@@ -6,7 +6,6 @@ import { containerListQuery } from './containers'
 import { queryClient } from './queryClient'
 import { SeveritySchema, StateSchema, type ProblemFilter } from './states'
 import { openStream } from './streams'
-import { checkLogin } from './user'
 
 // /api/events: things that happened (management-api docs/api.md, section 6)
 
@@ -64,22 +63,15 @@ function onReopen() {
   }
 }
 
-// Keeps the events stream open while the calling component is on screen (the app frame). Not reworked
-// yet: after the server refuses (logged out, or the API restarting) it only checks the login; it doesn't
-// reopen by itself yet.
+// Keeps the events stream open while the calling component is on screen (the app frame)
 export function useEventStream() {
   useEffect(() => {
-    let opened = false
-    return openStream(
-      '/api/events/stream',
-      [{ event: 'event', onMessage: onEvent }],
-      () => {
-        if (opened) onReopen() // the browser reconnected after a lost connection
-        opened = true
-      },
-      (readyState) => {
-        if (readyState === EventSource.CLOSED) checkLogin(queryClient).catch(() => {}) // only to end the session
-      },
-    )
+    let wasConnected = false
+    return openStream('/api/events/stream', [{ event: 'event', onMessage: onEvent }], (status) => {
+      if (status === 'connected') {
+        if (wasConnected) onReopen()
+        wasConnected = true
+      }
+    })
   }, [])
 }

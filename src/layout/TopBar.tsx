@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Logo } from '../components/Logo/Logo'
+import { Brand } from '../components/Brand/Brand'
 import { AccountMenu } from './AccountMenu'
 import { mainPages } from './mainPages'
 import styles from './TopBar.module.css'
@@ -8,9 +8,8 @@ import styles from './TopBar.module.css'
 export function TopBar() {
   return (
     <header className={styles.bar}>
-      <Link to="/" className={styles.brand}>
-        <Logo />
-        <span>Dashboard</span>
+      <Link to="/" className={styles.home}>
+        <Brand />
       </Link>
 
       <nav aria-label="Main" className={styles.nav}>

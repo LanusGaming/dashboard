@@ -4,9 +4,9 @@ import type { SyntheticEvent } from 'react'
 import { Form } from 'react-aria-components'
 import { ApiError } from '../../api/client'
 import { currentUserQuery, login } from '../../api/user'
+import { Brand } from '../../components/Brand/Brand'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
-import { Logo } from '../../components/Logo/Logo'
 import { TextField } from '../../components/TextField/TextField'
 import styles from './LoginPage.module.css'
 
@@ -35,10 +35,7 @@ export function LoginPage({ next }: { next: string }) {
   return (
     <main className={styles.page}>
       <div className={styles.column}>
-        <div className={styles.brand}>
-          <Logo size={22} />
-          <span>Dashboard</span>
-        </div>
+        <Brand size="large" />
 
         <Card title="Log in">
           <Form className={styles.form} onSubmit={submit}>

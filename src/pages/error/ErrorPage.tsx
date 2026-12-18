@@ -1,8 +1,8 @@
 import { useRouter } from '@tanstack/react-router'
 import { ApiError } from '../../api/client'
+import { Brand } from '../../components/Brand/Brand'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
-import { Logo } from '../../components/Logo/Logo'
 import styles from './ErrorPage.module.css'
 
 // Shown when a page can't open, e.g. because the server can't be reached to check the login
@@ -13,10 +13,7 @@ export function ErrorPage({ error }: { error: unknown }) {
   return (
     <main className={styles.page}>
       <div className={styles.column}>
-        <div className={styles.brand}>
-          <Logo size={22} />
-          <span>Dashboard</span>
-        </div>
+        <Brand size="large" />
         <Card title="Can't open this page">
           <div className={styles.body}>
             <p role="alert">{message}</p>

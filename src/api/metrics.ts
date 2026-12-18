@@ -3,8 +3,7 @@ import { z } from 'zod'
 import { formatDuration } from '../time'
 import { request, searchParams } from './client'
 import { queryClient } from './queryClient'
-import { openStream } from './streams'
-import { checkLogin } from './user'
+import { openStream, type ConnectionStatus } from './streams'
 
 // /api/metrics: every number about the host and the containers (management-api docs/api.md, section 5)
 
@@ -55,10 +54,6 @@ export type MetricsRequest = {
   onDataChange: (data: Metrics) => void
   onError: (error: Error) => void
 }
-
-// The connection for live data. 'connecting': not open yet. 'reconnecting': lost or refused, and being
-// tried again. 'stopped': given up, nothing more will come until the page is reloaded.
-export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'stopped'
 
 // ---- History
 
@@ -202,11 +197,9 @@ class MetricsHandler {
 // Loads the data of all requests and keeps it current: one stream with every metric the live requests
 // need, then each request's history. Returns the function that stops everything, for useEffect.
 //
-// onConnectionStatusChange reports the shared stream, once for all requests. A lost connection (no
-// network, laptop asleep, the server closed it) the browser retries by itself. After a refusal (401:
-// logged out; 502: the API is down) it gives up, so we wait until the server answers again and then open
-// a new stream. Either way the histories load again once it's open, since the time in between is missing.
-// Without live requests there is no connection, and it's never called.
+// onConnectionStatusChange reports the shared stream, once for all requests (see openStream). Whenever it
+// opens, the histories load: also after a reconnect, since the time in between is missing. Without live
+// requests there is no stream, and it's never called.
 export function loadMetrics(
   requests: MetricsRequest[],
   onConnectionStatusChange: (status: ConnectionStatus) => void,
@@ -222,48 +215,17 @@ export function loadMetrics(
   }
 
   const metrics = [...new Set(liveHandlers.flatMap((handler) => handler.metrics))].sort()
-  let closed = false // the page is gone: nothing may be reported or opened any more
-  let refused = false // since the stream was last open
-  let closeStream = connect()
-
-  function connect(): () => void {
-    return openStream(
-      `/api/metrics/stream?${searchParams({ metric: metrics })}`,
-      liveHandlers.map((handler) => ({ event: 'metrics', onMessage: handler.update })),
-      () => {
-        refused = false
-        onConnectionStatusChange('connected')
+  const closeStream = openStream(
+    `/api/metrics/stream?${searchParams({ metric: metrics })}`,
+    liveHandlers.map((handler) => ({ event: 'metrics', onMessage: handler.update })),
+    (status) => {
+      onConnectionStatusChange(status)
+      if (status === 'connected') {
         startHandlers()
-      },
-      (readyState) => {
-        onConnectionStatusChange('reconnecting')
-        if (readyState === EventSource.CLOSED) {
-          void reconnectAfterRefusal()
-        }
-      },
-    )
-  }
-
-  async function reconnectAfterRefusal() {
-    try {
-      if (refused) {
-        throw new Error('The server answers, but refuses the metrics stream')
       }
-      refused = true
-      const isLoggedIn = await checkLogin(queryClient) // waits until the server answers
-      if (isLoggedIn && !closed) {
-        closeStream = connect()
-      }
-    } catch (error) {
-      console.error('Live metrics stopped', error)
-      if (!closed) {
-        onConnectionStatusChange('stopped')
-      }
-    }
-  }
-
+    },
+  )
   return () => {
-    closed = true
     closeStream()
     stopHandlers()
   }

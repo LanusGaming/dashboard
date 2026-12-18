@@ -1,10 +1,13 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { isUnauthorized, request, retryTemporaryErrors } from './client'
+import { request, retryTemporaryErrors } from './client'
 
 // /api/user: the logged-in user (management-api docs/api.md, section 3). The login itself is a
 // session cookie that only the browser and the server can see; the browser sends it with every
 // request by itself.
+
+// GET: who is logged in. POST: log in. DELETE: log out.
+const userPath = '/api/user'
 
 const UserSchema = z.object({
   id: z.number(),
@@ -19,28 +22,19 @@ export type Credentials = { username: string; password: string }
 // and it is set to null when a request finds the session has ended (endSession).
 export const currentUserQuery = queryOptions({
   queryKey: ['user'],
-  queryFn: async (): Promise<User | null> => {
-    try {
-      return await request('/api/user', UserSchema)
-    } catch (error) {
-      if (isUnauthorized(error)) {
-        return null // not an error, an answer: nobody is logged in
-      }
-      throw error
-    }
-  },
+  queryFn: () => request(userPath, UserSchema.nullable()),
   staleTime: Infinity, // only reloaded when we say so (after logging in)
   retry: retryTemporaryErrors(2), // fewer than usual: the page stays empty until this is answered
 })
 
 // Sets the session cookie. Afterwards, reload currentUserQuery.
 export async function login(credentials: Credentials) {
-  await request('/api/user/login', z.void(), { method: 'POST', body: JSON.stringify(credentials) })
+  await request(userPath, z.void(), { method: 'POST', body: JSON.stringify(credentials) })
 }
 
 // Ends the session and deletes the cookie. Afterwards, call endSession.
 export async function logout() {
-  await request('/api/user/logout', z.void(), { method: 'POST' })
+  await request(userPath, z.void(), { method: 'DELETE' })
 }
 
 // Nobody is logged in any more (logged out, or a request got a 401). The route guard then shows the

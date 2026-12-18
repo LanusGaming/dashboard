@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { loadMetrics, type ConnectionStatus, type Metrics, type MetricsRequest } from '../../api/metrics'
+import { loadMetrics, type Metrics, type MetricsRequest } from '../../api/metrics'
+import type { ConnectionStatus } from '../../api/streams'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
 import { Page } from '../../components/Page/Page'
