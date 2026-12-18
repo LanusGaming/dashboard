@@ -35,7 +35,7 @@ export type ProblemFilter = {
 }
 
 // Problems open right now, newest first
-export function openProblems(filter: ProblemFilter = {}) {
+export function openProblemsQuery(filter: ProblemFilter = {}) {
   return queryOptions({
     queryKey: ['states', 'open', filter],
     queryFn: async () => (await request(`/api/states?${searchParams({ ...filter, open: true })}`, StateListSchema)).items,

@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import type { SyntheticEvent } from 'react'
 import { Form } from 'react-aria-components'
 import { ApiError } from '../../api/client'
-import { currentUser, login } from '../../api/user'
+import { currentUserQuery, login } from '../../api/user'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
 import { Logo } from '../../components/Logo/Logo'
@@ -19,7 +19,7 @@ export function LoginPage({ next }: { next: string }) {
   const loginRequest = useMutation({
     mutationFn: login,
     onSuccess: async () => {
-      await queryClient.fetchQuery({ ...currentUser, staleTime: 0 }) // who is logged in now
+      await queryClient.fetchQuery({ ...currentUserQuery, staleTime: 0 }) // who is logged in now
       router.history.replace(next)
     },
   })

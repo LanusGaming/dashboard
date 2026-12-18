@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { isUnauthorized, request } from './client'
+import { isUnauthorized, request, retryTemporaryErrors } from './client'
 
 // /api/user: the logged-in user (management-api docs/api.md, section 3). The login itself is a
 // session cookie that only the browser and the server can see; the browser sends it with every
@@ -17,7 +17,7 @@ export type Credentials = { username: string; password: string }
 
 // Who is logged in, or null when nobody is. This query is the login state: the route guard loads it,
 // and it is set to null when a request finds the session has ended (endSession).
-export const currentUser = queryOptions({
+export const currentUserQuery = queryOptions({
   queryKey: ['user'],
   queryFn: async (): Promise<User | null> => {
     try {
@@ -30,9 +30,10 @@ export const currentUser = queryOptions({
     }
   },
   staleTime: Infinity, // only reloaded when we say so (after logging in)
+  retry: retryTemporaryErrors(2), // fewer than usual: the page stays empty until this is answered
 })
 
-// Sets the session cookie. Afterwards, reload currentUser.
+// Sets the session cookie. Afterwards, reload currentUserQuery.
 export async function login(credentials: Credentials) {
   await request('/api/user/login', z.void(), { method: 'POST', body: JSON.stringify(credentials) })
 }
@@ -45,18 +46,17 @@ export async function logout() {
 // Nobody is logged in any more (logged out, or a request got a 401). The route guard then shows the
 // login page, and everything loaded for the previous user is dropped, so the next login can't see it.
 export function endSession(queryClient: QueryClient) {
-  queryClient.setQueryData(currentUser.queryKey, null)
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== currentUser.queryKey[0] })
+  queryClient.setQueryData(currentUserQuery.queryKey, null)
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== currentUserQuery.queryKey[0] })
 }
 
-// For when a stream was refused, which can mean the session has ended (a stream can't tell 401 from
-// other errors): asks the server who is logged in. Nobody: ends the session and returns false. If the
-// server can't be reached, that says nothing about the login: true.
+// For when a stream was refused: a stream doesn't tell why, so this asks the server who is logged in,
+// waiting for it like any request if it's restarting. Returns whether someone is; if not, the session is
+// ended (the login page shows). Throws if the server still can't be reached.
 export async function checkLogin(queryClient: QueryClient): Promise<boolean> {
-  const user = await queryClient.fetchQuery({ ...currentUser, staleTime: 0 }).catch(() => undefined)
+  const user = await queryClient.fetchQuery({ ...currentUserQuery, staleTime: 0, retry: retryTemporaryErrors(5) })
   if (user === null) {
     endSession(queryClient)
-    return false
   }
-  return true
+  return user !== null
 }

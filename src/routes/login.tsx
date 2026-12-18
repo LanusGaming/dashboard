@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { currentUser } from '../api/user'
+import { currentUserQuery } from '../api/user'
 import { LoginPage } from '../pages/login/LoginPage'
 import { safeNext } from './-redirect'
 
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/login')({
 
   // Already logged in (e.g. the session from last time is still valid): skip the form
   beforeLoad: async ({ context, search }) => {
-    if (await context.queryClient.ensureQueryData(currentUser)) {
+    if (await context.queryClient.ensureQueryData(currentUserQuery)) {
       throw redirect({ href: safeNext(search.next) })
     }
   },

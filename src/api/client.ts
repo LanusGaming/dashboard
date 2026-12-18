@@ -46,6 +46,25 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
+// ---- Retries (TanStack repeats the request and waits in between; these say when and how long)
+
+// Errors that usually go away by themselves. 0: no answer at all (network, timeout). Not 500, which is
+// usually a bug, and nothing else in the 400s: the same request would fail again.
+const temporaryErrors = [0, 429, 502, 503, 504]
+
+// For a query's `retry`: repeats temporary errors at most this many times
+export function retryTemporaryErrors(maxRetries: number) {
+  return (failureCount: number, error: Error) =>
+    failureCount < maxRetries && error instanceof ApiError && temporaryErrors.includes(error.status)
+}
+
+// For a query's `retryDelay`: as long as the server asks for (429 answers say so), otherwise 1, 2, 4, 8, …
+// seconds, at most 30
+export function retryDelay(failureCount: number, error: Error): number {
+  const seconds = error instanceof ApiError ? error.problem?.retryAfterSeconds : undefined
+  return typeof seconds === 'number' ? seconds * 1_000 : Math.min(1_000 * 2 ** failureCount, 30_000)
+}
+
 // The session has ended or never existed
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401

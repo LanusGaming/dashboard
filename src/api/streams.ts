@@ -10,7 +10,7 @@ export type StreamHandler = {
 // with the readyState afterwards: CONNECTING means the browser reconnects by itself, CLOSED means it
 // gave up (the server refused, e.g. 401 or 502). What to do about it is the caller's decision.
 // Returns the function that closes the stream.
-export function open(
+export function openStream(
   url: string,
   handlers: StreamHandler[],
   onOpen?: () => void,

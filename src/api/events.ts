@@ -2,10 +2,10 @@ import { queryOptions } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { z } from 'zod'
 import { request, searchParams } from './client'
-import { containerList } from './containers'
+import { containerListQuery } from './containers'
 import { queryClient } from './queryClient'
 import { SeveritySchema, StateSchema, type ProblemFilter } from './states'
-import { open } from './streams'
+import { openStream } from './streams'
 import { checkLogin } from './user'
 
 // /api/events: things that happened (management-api docs/api.md, section 6)
@@ -34,7 +34,7 @@ export type EventQuery = EventFilter & {
 }
 
 // The newest stored events matching the filter (one page; older pages come with `next` later)
-export function recentEvents({ range, limit = 20, ...filter }: EventQuery = {}) {
+export function recentEventsQuery({ range, limit = 20, ...filter }: EventQuery = {}) {
   return queryOptions({
     queryKey: ['events', { ...filter, range, limit }],
     queryFn: async () => (await request(`/api/events?${searchParams({ ...filter, range, limit })}`, EventPageSchema)).items,
@@ -48,7 +48,7 @@ export function recentEvents({ range, limit = 20, ...filter }: EventQuery = {}) 
 function onEvent(data: unknown) {
   const event = EventSchema.parse(data)
   if (event.source === 'docker.docker') {
-    void queryClient.invalidateQueries({ queryKey: containerList.queryKey })
+    void queryClient.invalidateQueries({ queryKey: containerListQuery.queryKey })
   } else {
     void queryClient.invalidateQueries({ queryKey: ['events'] }) // only plugin events are stored
   }
@@ -59,7 +59,7 @@ function onEvent(data: unknown) {
 
 // After a lost connection: whatever happened meanwhile is unknown, so everything reloads
 function onReopen() {
-  for (const queryKey of [containerList.queryKey, ['events'], ['states']]) {
+  for (const queryKey of [containerListQuery.queryKey, ['events'], ['states']]) {
     void queryClient.invalidateQueries({ queryKey })
   }
 }
@@ -70,7 +70,7 @@ function onReopen() {
 export function useEventStream() {
   useEffect(() => {
     let opened = false
-    return open(
+    return openStream(
       '/api/events/stream',
       [{ event: 'event', onMessage: onEvent }],
       () => {
@@ -78,7 +78,7 @@ export function useEventStream() {
         opened = true
       },
       (readyState) => {
-        if (readyState === EventSource.CLOSED) void checkLogin(queryClient)
+        if (readyState === EventSource.CLOSED) checkLogin(queryClient).catch(() => {}) // only to end the session
       },
     )
   }, [])

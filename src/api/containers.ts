@@ -18,7 +18,7 @@ export type Container = z.infer<typeof ContainerSchema>
 const ContainerListSchema = z.object({ items: z.array(ContainerSchema) })
 
 // All containers, stopped ones too. The events stream marks it outdated when a container changes.
-export const containerList = queryOptions({
+export const containerListQuery = queryOptions({
   queryKey: ['containers'],
   queryFn: async () => (await request('/api/containers', ContainerListSchema)).items,
 })

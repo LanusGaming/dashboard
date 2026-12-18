@@ -1,0 +1,4 @@
+.error {
+  color: var(--color-crit);
+  font-size: var(--text-s);
+}

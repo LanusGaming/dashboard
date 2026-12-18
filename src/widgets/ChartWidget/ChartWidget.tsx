@@ -1,23 +1,26 @@
-import type { MetricData, Point } from '../../api/metrics'
+import type { Metrics, Point } from '../../api/metrics'
 import { Card } from '../../components/Card/Card'
 import { formatValue } from '../../format'
+import { WidgetError } from '../WidgetError/WidgetError'
 import styles from './ChartWidget.module.css'
 
 export type ChartWidgetProps = {
   label: string
-  data: MetricData | undefined
+  data: Metrics | undefined // undefined until the first values arrive
+  error: Error | undefined // shown together with the data, if there is some
 }
 
 // A simple line per metric (the averages), until there's a real chart library. Doesn't know or care
 // whether the data is live.
-export function ChartWidget({ label, data }: ChartWidgetProps) {
+export function ChartWidget({ label, data, error }: ChartWidgetProps) {
   const metrics = Object.entries(data ?? {})
   return (
     <Card title={label}>
-      {metrics.length === 0 && <span className={styles.muted}>Loading…</span>}
+      {metrics.length === 0 && !error && <span className={styles.muted}>Loading…</span>}
       {metrics.map(([metric, points]) => (
         <Series key={metric} metric={metric} points={points} />
       ))}
+      {error && <WidgetError error={error} />}
     </Card>
   )
 }

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { currentUser } from '../api/user'
+import { currentUserQuery } from '../api/user'
 import { AppLayout } from '../layout/AppLayout'
 
 // Every page that needs a login lives under this layout (files in routes/_app/). The leading
@@ -9,7 +9,7 @@ import { AppLayout } from '../layout/AppLayout'
 export const Route = createFileRoute('/_app')({
   // Before any page in here opens: who is logged in? (Asked once, then taken from the cache.)
   beforeLoad: async ({ context, location }) => {
-    const user = await context.queryClient.ensureQueryData(currentUser)
+    const user = await context.queryClient.ensureQueryData(currentUserQuery)
     if (!user) {
       throw redirect({ to: '/login', search: { next: location.href } })
     }
@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_app')({
 })
 
 function LoggedInArea() {
-  const { data: user } = useQuery(currentUser)
+  const { data: user } = useQuery(currentUserQuery)
   const router = useRouter()
 
   // Logged out while a page is open (logout, or a request found the session ended): have the

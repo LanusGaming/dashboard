@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loadMetrics, type MetricData, type MetricsRequest } from '../../api/metrics'
+import { loadMetrics, type ConnectionStatus, type Metrics, type MetricsRequest } from '../../api/metrics'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
 import { Page } from '../../components/Page/Page'
@@ -26,7 +26,7 @@ type Widget = {
   id: string
   label: string
   view: 'value' | 'chart'
-  settings: Omit<MetricsRequest, 'onChange'> // what gets saved: metrics and window
+  settings: Pick<MetricsRequest, 'metrics' | 'window'> // what gets saved
 }
 
 const widgets: Widget[] = [
@@ -76,16 +76,24 @@ const widgets: Widget[] = [
 export function OverviewPage() {
   const appearance = useAppearance()
 
-  // Every widget's data, by its id. loadMetrics loads it and keeps it current; it returns the function
-  // that stops it all, which useEffect calls when the page goes away.
-  const [data, setData] = useState<Record<string, MetricData>>({})
-  const [stopped, setStopped] = useState(false) // the server refused the live data: reload by hand
+  // Every widget's data, and why it couldn't be loaded, by the widget's id. loadMetrics loads the data and
+  // keeps it current; it returns the function that stops it all, which useEffect calls when the page goes
+  // away.
+  const [data, setData] = useState<Record<string, Metrics>>({})
+  const [errors, setErrors] = useState<Record<string, Error>>({})
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting')
   useEffect(() => {
     const requests = widgets.map((widget) => ({
       ...widget.settings,
-      onChange: (widgetData: MetricData) => setData((all) => ({ ...all, [widget.id]: widgetData })),
+      onDataChange: (widgetData: Metrics) => setData((all) => ({ ...all, [widget.id]: widgetData })),
+      onError: (error: Error) => setErrors((all) => ({ ...all, [widget.id]: error })),
     }))
-    return loadMetrics(requests, () => setStopped(true))
+    return loadMetrics(requests, (status) => {
+      setConnectionStatus(status)
+      if (status === 'connected') {
+        setErrors({}) // everything is loaded again now; what still fails reports it again
+      }
+    })
   }, [])
 
   return (
@@ -95,7 +103,12 @@ export function OverviewPage() {
         (saved on this device).
       </p>
 
-      {stopped && (
+      {connectionStatus === 'reconnecting' && (
+        <div className={styles.notice} role="status">
+          <span>Connection lost, reconnecting… The numbers below are the last ones received.</span>
+        </div>
+      )}
+      {connectionStatus === 'stopped' && (
         <div className={styles.notice} role="alert">
           <span>Live data stopped: the server isn't answering. The numbers below are the last ones received.</span>
           <Button onPress={() => window.location.reload()}>Reload</Button>
@@ -105,9 +118,9 @@ export function OverviewPage() {
       <div className={styles.tiles}>
         {widgets.map((widget) =>
           widget.view === 'value' ? (
-            <ValueWidget key={widget.id} label={widget.label} data={data[widget.id]} />
+            <ValueWidget key={widget.id} label={widget.label} data={data[widget.id]} error={errors[widget.id]} />
           ) : (
-            <ChartWidget key={widget.id} label={widget.label} data={data[widget.id]} />
+            <ChartWidget key={widget.id} label={widget.label} data={data[widget.id]} error={errors[widget.id]} />
           ),
         )}
       </div>
