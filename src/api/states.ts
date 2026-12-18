@@ -1,6 +1,5 @@
-import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
-import { request, searchParams } from './client'
+import { apiQuery } from './client'
 
 // /api/states: problems, i.e. conditions that last, like "jellyfin is down" (management-api
 // docs/api.md, section 6). The API calls them states; the UI calls them problems.
@@ -24,7 +23,7 @@ export const StateSchema = z.object({
 })
 export type State = z.infer<typeof StateSchema>
 
-const StateListSchema = z.object({ items: z.array(StateSchema) })
+const StateListSchema = z.object({ items: z.array(StateSchema) }).transform((answer) => answer.items)
 
 // Every given field must match; several values of one field mean any of them. * stands for any text.
 export type ProblemFilter = {
@@ -36,8 +35,5 @@ export type ProblemFilter = {
 
 // Problems open right now, newest first
 export function openProblemsQuery(filter: ProblemFilter = {}) {
-  return queryOptions({
-    queryKey: ['states', 'open', filter],
-    queryFn: async () => (await request(`/api/states?${searchParams({ ...filter, open: true })}`, StateListSchema)).items,
-  })
+  return apiQuery('/api/states', StateListSchema, { parameters: { ...filter, open: true } })
 }

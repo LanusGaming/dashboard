@@ -1,3 +1,4 @@
+import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import type { z } from 'zod'
 
 // A failed request. The message can be shown to the user as is; `problem` is the API's whole error
@@ -14,53 +15,83 @@ export class ApiError extends Error {
   }
 }
 
-// Sends a request and returns the checked answer. The session cookie goes along by itself, so this
-// is all any request needs.
-export async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
-  const response = await send(path, init)
-  if (!response.ok) {
-    throw await errorFrom(response)
-  }
-  const body: unknown = response.status === 204 ? undefined : await response.json() // 204 = no content
-  return schema.parse(body)
+// The values of a query string. A list repeats the parameter; undefined is left out.
+export type RequestParameters = Record<string, string | number | boolean | string[] | undefined>
+
+// ---- Requests
+
+// How to load something from the API. This only describes it; TanStack runs it and keeps the answer:
+//   useQuery(containerListQuery)               in a component, which re-renders when the data changes
+//   queryClient.fetchQuery(containerListQuery) anywhere else
+// The path and the parameters are the query's key, i.e. its name in the cache. So
+// invalidateQueries({ queryKey: ['/api/events'] }) reaches every query for that path.
+export function apiQuery<Answer>(
+  path: string,
+  schema: z.ZodType<Answer>,
+  settings: {
+    parameters?: RequestParameters
+    staleTime?: number // ms an answer counts as fresh, i.e. isn't loaded again
+    maxRetries?: number // after temporary errors; 5 means waiting up to 31 s in total
+  } = {},
+) {
+  const { parameters = {}, staleTime = 10_000, maxRetries = 5 } = settings
+  return queryOptions({
+    queryKey: [path, parameters],
+    queryFn: () => apiRequest('GET', withParameters(path, parameters), schema),
+    staleTime,
+    retry: (failureCount, error) => failureCount < maxRetries && isTemporary(error),
+    retryDelay,
+  })
 }
 
-// fetch with JSON headers; if there is no answer at all, that becomes an ApiError too
-async function send(path: string, init: RequestInit): Promise<Response> {
-  const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
-  if (init.body) {
-    headers.set('Content-Type', 'application/json')
-  }
+// How to change something: useMutation(loginMutation).mutate(payload). Never repeated after an error,
+// since it could happen twice.
+export function apiMutation<Payload, Answer>(
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  schema: z.ZodType<Answer>,
+) {
+  return mutationOptions({ mutationFn: (payload: Payload) => apiRequest(method, path, schema, payload) })
+}
+
+// Sends one request and returns the checked answer, or throws an ApiError
+async function apiRequest<Answer>(
+  method: string,
+  path: string,
+  schema: z.ZodType<Answer>,
+  payload?: unknown,
+): Promise<Answer> {
+  let response: Response
   try {
-    return await fetch(path, {
-      signal: AbortSignal.timeout(15_000), // a caller can pass its own signal in init
-      ...init,
-      headers,
+    response = await fetch(path, {
+      method,
+      headers: { Accept: 'application/json', ...(payload !== undefined && { 'Content-Type': 'application/json' }) },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+      signal: AbortSignal.timeout(15_000),
       // Send cookies to our own address only. That's the default; spelled out because the session
       // cookie depends on it.
       credentials: 'same-origin',
     })
   } catch {
-    throw new ApiError(0, "The server can't be reached")
+    throw new ApiError(0, "The server can't be reached") // fetch only fails when there's no answer at all
   }
+  if (!response.ok) {
+    throw await errorFrom(response)
+  }
+  const answer: unknown = response.status === 204 ? undefined : await response.json() // 204 = no content
+  return schema.parse(answer)
 }
 
-// ---- Retries (TanStack repeats the request and waits in between; these say when and how long)
+// ---- Errors
 
 // Errors that usually go away by themselves. 0: no answer at all (network, timeout). Not 500, which is
 // usually a bug, and nothing else in the 400s: the same request would fail again.
-const temporaryErrors = [0, 429, 502, 503, 504]
-
-// For a query's `retry`: repeats temporary errors at most this many times
-export function retryTemporaryErrors(maxRetries: number) {
-  return (failureCount: number, error: Error) =>
-    failureCount < maxRetries && error instanceof ApiError && temporaryErrors.includes(error.status)
+function isTemporary(error: Error): boolean {
+  return error instanceof ApiError && [0, 429, 502, 503, 504].includes(error.status)
 }
 
-// For a query's `retryDelay`: as long as the server asks for (429 answers say so), otherwise 1, 2, 4, 8, …
-// seconds, at most 30
-export function retryDelay(failureCount: number, error: Error): number {
+// As long as the server asks for (429 answers say so), otherwise 1, 2, 4, 8, … seconds, at most 30
+function retryDelay(failureCount: number, error: Error): number {
   const seconds = error instanceof ApiError ? error.problem?.retryAfterSeconds : undefined
   return typeof seconds === 'number' ? seconds * 1_000 : Math.min(1_000 * 2 ** failureCount, 30_000)
 }
@@ -93,13 +124,13 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, message, problem)
 }
 
-// A query string: ?metric=a&metric=b&range=1h. A list repeats the parameter; undefined is left out.
-export function searchParams(params: Record<string, string | number | boolean | string[] | undefined>): string {
+// /api/metrics with { metric: ['a', 'b'], range: '1h' } → /api/metrics?metric=a&metric=b&range=1h
+export function withParameters(path: string, parameters: RequestParameters): string {
   const query = new URLSearchParams()
-  for (const [name, value] of Object.entries(params)) {
+  for (const [name, value] of Object.entries(parameters)) {
     for (const one of [value ?? []].flat()) {
       query.append(name, String(one))
     }
   }
-  return query.toString()
+  return query.size > 0 ? `${path}?${query}` : path
 }

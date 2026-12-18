@@ -3,6 +3,7 @@ import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { currentUserQuery } from '../api/user'
 import { AppLayout } from '../layout/AppLayout'
+import { LoadingPage } from '../pages/loading/LoadingPage'
 
 // Every page that needs a login lives under this layout (files in routes/_app/). The leading
 // underscore means it adds no URL segment: routes/_app/index.tsx is still "/".
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/_app')({
       throw redirect({ to: '/login', search: { next: location.href } })
     }
   },
+  pendingComponent: LoadingPage, // while beforeLoad waits for the server
   component: LoggedInArea,
 })
 

@@ -1,5 +1,5 @@
 import { queryClient } from './queryClient'
-import { checkLogin } from './user'
+import { currentUserQuery } from './user'
 
 // Live streams (Server-Sent Events, management-api docs/api.md, section 8)
 
@@ -57,8 +57,8 @@ export function openStream(
         throw new Error('The server answers, but refuses the stream')
       }
       refused = true
-      const isLoggedIn = await checkLogin(queryClient) // waits until the server answers
-      if (isLoggedIn && !closed) {
+      const user = await queryClient.fetchQuery({ ...currentUserQuery, staleTime: 0 }) // waits until the server answers
+      if (user && !closed) {
         source = connect()
       }
     } catch (error) {

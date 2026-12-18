@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { currentUserQuery } from '../api/user'
 import { LoginPage } from '../pages/login/LoginPage'
 import { safeNext } from './-redirect'
+import { LoadingPage } from '../pages/loading/LoadingPage'
 
 // /login?next=/where/you/wanted/to/go
 export const Route = createFileRoute('/login')({
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/login')({
     }
   },
 
+  pendingComponent: LoadingPage, // while beforeLoad waits for the server
   component: function LoginRoute() {
     const { next } = Route.useSearch()
     return <LoginPage next={safeNext(next)} />

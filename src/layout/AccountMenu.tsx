@@ -1,7 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleUser, LogOut } from 'lucide-react'
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components'
-import { endSession, logout } from '../api/user'
+import { currentUserQuery, logoutMutation } from '../api/user'
 import styles from './AccountMenu.module.css'
 
 // The account button with its menu. For now the menu only logs out; Preferences, Account and
@@ -9,14 +9,11 @@ import styles from './AccountMenu.module.css'
 export function AccountMenu() {
   const queryClient = useQueryClient()
 
-  // Even if the server can't be reached, this browser forgets the login
-  async function handleLogout() {
-    try {
-      await logout()
-    } finally {
-      endSession(queryClient)
-    }
-  }
+  const logoutRequest = useMutation({
+    ...logoutMutation,
+    // Leads to the login page. Even if the request failed: this browser forgets the login.
+    onSettled: () => queryClient.setQueryData(currentUserQuery.queryKey, null),
+  })
 
   return (
     <MenuTrigger>
@@ -26,7 +23,7 @@ export function AccountMenu() {
       <Popover placement="bottom end" offset={8} className={styles.popover}>
         <Menu aria-label="Account" className={styles.menu}>
           {/* The route guard then shows the login page */}
-          <MenuItem onAction={() => void handleLogout()} className={styles.item}>
+          <MenuItem onAction={() => logoutRequest.mutate()} className={styles.item}>
             <LogOut size={16} aria-hidden="true" />
             <span>Log out</span>
           </MenuItem>

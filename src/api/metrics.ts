@@ -1,7 +1,6 @@
-import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { formatDuration } from '../time'
-import { request, searchParams } from './client'
+import { apiQuery, withParameters } from './client'
 import { queryClient } from './queryClient'
 import { openStream, type ConnectionStatus } from './streams'
 
@@ -62,9 +61,8 @@ function metricHistoryQuery(metrics: MetricName[], window: MetricWindow) {
     window.from === undefined
       ? { range: formatDuration(window.range) }
       : { from: new Date(window.from).toISOString(), to: new Date(window.to).toISOString() }
-  return queryOptions({
-    queryKey: ['metrics', 'history', metrics, window],
-    queryFn: () => request(`/api/metrics?${searchParams({ metric: metrics, ...time, step: formatDuration(window.step) })}`, MetricsSchema),
+  return apiQuery('/api/metrics', MetricsSchema, {
+    parameters: { metric: metrics, ...time, step: formatDuration(window.step) },
     staleTime: window.from === undefined ? 0 : Infinity, // up to now: always fresh; the past doesn't change
   })
 }
@@ -216,7 +214,7 @@ export function loadMetrics(
 
   const metrics = [...new Set(liveHandlers.flatMap((handler) => handler.metrics))].sort()
   const closeStream = openStream(
-    `/api/metrics/stream?${searchParams({ metric: metrics })}`,
+    withParameters('/api/metrics/stream', { metric: metrics }),
     liveHandlers.map((handler) => ({ event: 'metrics', onMessage: handler.update })),
     (status) => {
       onConnectionStatusChange(status)

@@ -1,7 +1,6 @@
-import { queryOptions } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { z } from 'zod'
-import { request, searchParams } from './client'
+import { apiQuery } from './client'
 import { containerListQuery } from './containers'
 import { queryClient } from './queryClient'
 import { SeveritySchema, StateSchema, type ProblemFilter } from './states'
@@ -22,7 +21,7 @@ export const EventSchema = z.object({
 })
 export type Event = z.infer<typeof EventSchema>
 
-const EventPageSchema = z.object({ items: z.array(EventSchema), next: z.string().optional() })
+const EventListSchema = z.object({ items: z.array(EventSchema) }).transform((answer) => answer.items)
 
 // Like a problem filter, plus `state`: true = only events linked to a problem, false = only others
 export type EventFilter = ProblemFilter & { state?: boolean }
@@ -33,11 +32,8 @@ export type EventQuery = EventFilter & {
 }
 
 // The newest stored events matching the filter (one page; older pages come with `next` later)
-export function recentEventsQuery({ range, limit = 20, ...filter }: EventQuery = {}) {
-  return queryOptions({
-    queryKey: ['events', { ...filter, range, limit }],
-    queryFn: async () => (await request(`/api/events?${searchParams({ ...filter, range, limit })}`, EventPageSchema)).items,
-  })
+export function recentEventsQuery(query: EventQuery = {}) {
+  return apiQuery('/api/events', EventListSchema, { parameters: { limit: 20, ...query } })
 }
 
 // ---- Live
@@ -49,16 +45,16 @@ function onEvent(data: unknown) {
   if (event.source === 'docker.docker') {
     void queryClient.invalidateQueries({ queryKey: containerListQuery.queryKey })
   } else {
-    void queryClient.invalidateQueries({ queryKey: ['events'] }) // only plugin events are stored
+    void queryClient.invalidateQueries({ queryKey: ['/api/events'] }) // only plugin events are stored
   }
   if (event.state) {
-    void queryClient.invalidateQueries({ queryKey: ['states'] }) // a problem opened, repeated or ended
+    void queryClient.invalidateQueries({ queryKey: ['/api/states'] }) // a problem opened, repeated or ended
   }
 }
 
 // After a lost connection: whatever happened meanwhile is unknown, so everything reloads
 function onReopen() {
-  for (const queryKey of [containerListQuery.queryKey, ['events'], ['states']]) {
+  for (const queryKey of [containerListQuery.queryKey, ['/api/events'], ['/api/states']]) {
     void queryClient.invalidateQueries({ queryKey })
   }
 }

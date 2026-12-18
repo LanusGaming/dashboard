@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import type { SyntheticEvent } from 'react'
+import { useEffect, type SyntheticEvent } from 'react'
 import { Form } from 'react-aria-components'
 import { ApiError } from '../../api/client'
-import { currentUserQuery, login } from '../../api/user'
-import { Brand } from '../../components/Brand/Brand'
+import { currentUserQuery, loginMutation } from '../../api/user'
 import { Button } from '../../components/Button/Button'
 import { Card } from '../../components/Card/Card'
+import { CenteredPage } from '../../components/CenteredPage/CenteredPage'
 import { TextField } from '../../components/TextField/TextField'
 import styles from './LoginPage.module.css'
 
@@ -15,11 +15,18 @@ export function LoginPage({ next }: { next: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
 
+  // Access has ended (or there was none): nothing loaded before stays. Here and not where the session
+  // ends, because by now the page that was using the data is gone.
+  useEffect(() => {
+    queryClient.removeQueries()
+  }, [queryClient])
+
   // useMutation gives us the pending and error state of the request for free
   const loginRequest = useMutation({
-    mutationFn: login,
+    ...loginMutation,
     onSuccess: async () => {
-      await queryClient.fetchQuery({ ...currentUserQuery, staleTime: 0 }) // who is logged in now
+      // staleTime 0: after a wrong password, "nobody" is cached
+      await queryClient.fetchQuery({ ...currentUserQuery, staleTime: 0 })
       router.history.replace(next)
     },
   })
@@ -33,25 +40,21 @@ export function LoginPage({ next }: { next: string }) {
   const error = loginRequest.error instanceof ApiError ? loginRequest.error.message : loginRequest.error ? 'Something went wrong' : null
 
   return (
-    <main className={styles.page}>
-      <div className={styles.column}>
-        <Brand size="large" />
-
-        <Card title="Log in">
-          <Form className={styles.form} onSubmit={submit}>
-            <TextField name="username" label="Username" autoComplete="username" isRequired autoFocus />
-            <TextField name="password" label="Password" type="password" autoComplete="current-password" isRequired />
-            {error && (
-              <p role="alert" className={styles.error}>
-                {error}
-              </p>
-            )}
-            <Button type="submit" variant="primary" isPending={loginRequest.isPending}>
-              {loginRequest.isPending ? 'Logging in…' : 'Log in'}
-            </Button>
-          </Form>
-        </Card>
-      </div>
-    </main>
+    <CenteredPage>
+      <Card title="Log in">
+        <Form className={styles.form} onSubmit={submit}>
+          <TextField name="username" label="Username" autoComplete="username" isRequired autoFocus />
+          <TextField name="password" label="Password" type="password" autoComplete="current-password" isRequired />
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
+          <Button type="submit" variant="primary" isPending={loginRequest.isPending}>
+            {loginRequest.isPending ? 'Logging in…' : 'Log in'}
+          </Button>
+        </Form>
+      </Card>
+    </CenteredPage>
   )
 }
