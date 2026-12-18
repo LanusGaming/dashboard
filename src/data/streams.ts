@@ -1,5 +1,5 @@
 import { queryClient } from './queryClient'
-import { currentUserQuery } from './user'
+import { currentUserQuery } from '../api/user'
 
 // Live streams (Server-Sent Events, management-api docs/api.md, section 8)
 

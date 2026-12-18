@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router'
-import { useEventStream } from '../api/events'
+import { useEventStream } from '../data/eventUpdates'
 import styles from './AppLayout.module.css'
 import { TabBar } from './TabBar'
 import { TopBar } from './TopBar'

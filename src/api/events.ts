@@ -1,10 +1,6 @@
-import { useEffect } from 'react'
 import { z } from 'zod'
 import { apiQuery } from './client'
-import { containerListQuery } from './containers'
-import { queryClient } from './queryClient'
 import { SeveritySchema, StateSchema, type ProblemFilter } from './states'
-import { openStream } from './streams'
 
 // /api/events: things that happened (management-api docs/api.md, section 6)
 
@@ -36,38 +32,5 @@ export function recentEventsQuery(query: EventQuery = {}) {
   return apiQuery('/api/events', EventListSchema, { parameters: { limit: 20, ...query } })
 }
 
-// ---- Live
-
-// While the app is open, all events arrive (a few a minute, so no filter). They aren't kept here: each
-// marks the lists it changes as outdated, and the lists on screen reload.
-function onEvent(data: unknown) {
-  const event = EventSchema.parse(data)
-  if (event.source === 'docker.docker') {
-    void queryClient.invalidateQueries({ queryKey: containerListQuery.queryKey })
-  } else {
-    void queryClient.invalidateQueries({ queryKey: ['/api/events'] }) // only plugin events are stored
-  }
-  if (event.state) {
-    void queryClient.invalidateQueries({ queryKey: ['/api/states'] }) // a problem opened, repeated or ended
-  }
-}
-
-// After a lost connection: whatever happened meanwhile is unknown, so everything reloads
-function onReopen() {
-  for (const queryKey of [containerListQuery.queryKey, ['/api/events'], ['/api/states']]) {
-    void queryClient.invalidateQueries({ queryKey })
-  }
-}
-
-// Keeps the events stream open while the calling component is on screen (the app frame)
-export function useEventStream() {
-  useEffect(() => {
-    let wasConnected = false
-    return openStream('/api/events/stream', [{ event: 'event', onMessage: onEvent }], (status) => {
-      if (status === 'connected') {
-        if (wasConnected) onReopen()
-        wasConnected = true
-      }
-    })
-  }, [])
-}
+// Everything as it happens, as Event, in messages named 'event' (for openStream)
+export const eventsStreamUrl = '/api/events/stream'
