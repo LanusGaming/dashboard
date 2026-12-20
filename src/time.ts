@@ -7,6 +7,18 @@ export const hour = 60 * minute
 export const day = 24 * hour
 export const week = 7 * day
 
+// A period to show: a span up to now (live), or a past one
+export type TimeWindow =
+  | { range: number; from?: never; to?: never }
+  | { from: number; to: number; range?: never }
+
+// The same period as the API's parameters
+export function windowParameters(window: TimeWindow): { range: string } | { from: string; to: string } {
+  return window.from === undefined
+    ? { range: formatDuration(window.range) }
+    : { from: new Date(window.from).toISOString(), to: new Date(window.to).toISOString() }
+}
+
 const units: [string, number][] = [
   ['w', week],
   ['d', day],
@@ -23,4 +35,11 @@ export function formatDuration(duration: number): string {
     }
   }
   throw new Error(`${duration} ms isn't a whole number of seconds`)
+}
+
+// For lists: the time if it was today, otherwise with the date
+export function formatTime(time: number): string {
+  const date = new Date(time)
+  const isToday = date.toDateString() === new Date().toDateString()
+  return date.toLocaleString([], { ...(!isToday && { day: '2-digit', month: 'short' }), hour: '2-digit', minute: '2-digit' })
 }

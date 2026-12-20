@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { formatDuration, minute } from '../time'
+import { formatDuration, minute, windowParameters, type TimeWindow } from '../time'
 import { apiQuery, withParameters } from './client'
 
 // /api/metrics: every number about the host and the containers (management-api docs/api.md, section 5).
@@ -35,21 +35,15 @@ export type Metrics = z.infer<typeof MetricsSchema>
 
 // ---- Parameters
 
-// Which time to show, in buckets of `step`. Durations in ms, times in ms since 1970 (see time.ts).
-export type MetricWindow =
-  | { step: number; range: number; from?: never; to?: never } // up to now, live; range = step: one value
-  | { step: number; from: number; to: number; range?: never } // a past period, not live
+// Which time to show, in buckets of `step`. Live with a range; range = step shows a single value.
+export type MetricWindow = TimeWindow & { step: number }
 
 // ---- What can be loaded
 
 // GET /api/metrics: the points of a period
 export function metricHistoryQuery(metrics: MetricName[], window: MetricWindow) {
-  const time =
-    window.from === undefined
-      ? { range: formatDuration(window.range) }
-      : { from: new Date(window.from).toISOString(), to: new Date(window.to).toISOString() }
   return apiQuery('/api/metrics', MetricsSchema, {
-    parameters: { metric: metrics, ...time, step: formatDuration(window.step) },
+    parameters: { metric: metrics, ...windowParameters(window), step: formatDuration(window.step) },
     staleTime: window.from === undefined ? 0 : Infinity, // up to now: always fresh; the past doesn't change
   })
 }
